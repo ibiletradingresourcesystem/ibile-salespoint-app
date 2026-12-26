@@ -38,6 +38,12 @@ export const defaultUiSettings = {
     contentDensity: 'comfortable', // compact | comfortable | spacious
     borderRadius: 'standard', // none | small | standard | large
     productCardTextSize: 'standard', // small | standard | large | extra-large
+    // Product cards, category tiles and cart rows (see lib/posSizing.js); standard = the original look
+    productCardSize: 'standard', // small | standard | large | extra-large
+    productCardGap: 'standard', // tight | standard | roomy (also the space between category tiles)
+    showProductImages: true, // off = cards without photos: more room for names, lighter on slow tills
+    categoryTileSize: 'standard', // small | standard | large
+    cartRowSize: 'standard', // compact | standard | large
   },
   payment: {
     scale: 'standard', // compact | standard | large

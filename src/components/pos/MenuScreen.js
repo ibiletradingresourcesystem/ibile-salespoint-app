@@ -35,18 +35,12 @@ import { getLocalCategories, getLocalProductsByCategory, syncCategories, syncPro
 import { initOfflineSync, getOnlineStatus, getImageUrl, shouldShowPlaceholder, syncPendingTransactions, syncPendingTillCloses, syncPendingTillOpens } from '../../lib/offlineSync';
 import { cleanupOldTransactions } from '../../lib/indexedDBCleanup';
 import { getUiSettings } from '../../lib/uiSettings';
+import { posSizing } from '../../lib/posSizing';
 import AlphaKeyboardModal from '../common/AlphaKeyboardModal';
 import { isDesktopApp } from '../../lib/desktopClient';
 import { getTillStockQuantity } from '../../lib/packUnits';
 import { promotionOf } from '../../lib/promotionRules';
 
-// Product name sizes (Settings → Layout). In rem so they follow the content scale.
-const PRODUCT_NAME_SIZES = {
-  small: 'text-[0.62rem] sm:text-[0.68rem]',
-  standard: 'text-[0.72rem] sm:text-xs',
-  large: 'text-sm sm:text-base',
-  'extra-large': 'text-base sm:text-lg',
-};
 
 /** Prices keep their kobo when they have any, e.g. ₦1,250 and ₦1,250.50 */
 const formatProductPrice = (value) => {
@@ -210,6 +204,8 @@ export default function MenuScreen() {
   const [showSearchKeyboard, setShowSearchKeyboard] = useState(false);
   const [paymentFitScreen, setPaymentFitScreen] = useState(false);
   const [productCardTextSize, setProductCardTextSize] = useState('standard');
+  // Card, tile and gap sizes from Settings → Products (lib/posSizing.js)
+  const [sizing, setSizing] = useState(() => posSizing(null));
   const imageObserver = useRef(null);
   const handleManualSyncRef = useRef(null);
   const { addItem, activeCart, showPaymentPanel } = useCart();
@@ -290,11 +286,13 @@ export default function MenuScreen() {
     // Load product card text size from settings
     const settings = getUiSettings();
     setProductCardTextSize(settings.layout?.productCardTextSize || 'standard');
+    setSizing(posSizing(settings));
     setPaymentFitScreen(settings.payment?.fitScreen === true);
 
     const handleSettingsUpdate = (event) => {
       const updated = event?.detail || getUiSettings();
       setProductCardTextSize(updated.layout?.productCardTextSize || 'standard');
+      setSizing(posSizing(updated));
       setPaymentFitScreen(updated.payment?.fitScreen === true);
     };
     window.addEventListener('uiSettings:updated', handleSettingsUpdate);
@@ -1167,13 +1165,17 @@ export default function MenuScreen() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-1.5 sm:gap-3 auto-rows-max">
+            <div className={`grid ${sizing.category.grid} ${sizing.gap.categories} auto-rows-max`}>
               {categories.map(category => {
                 const categoryKey = String(category._id || category.id || category.name);
                 const color = CATEGORY_COLORS[category.name] || 'from-neutral-500 to-neutral-600';
                 const icon = getCategoryIcon(category);
                 const categoryImage = getCategoryImageUrl(category);
                 const useCategoryImage = Boolean(categoryImage) && !failedCategoryImages.has(categoryKey);
+                // Compared by the same key as above: comparing `id` alone matched every tile when
+                // categories have only an `_id` (undefined === undefined), so all of them showed the ring
+                const isSelectedCategory = Boolean(selectedCategory) &&
+                  String(selectedCategory._id || selectedCategory.id || selectedCategory.name) === categoryKey;
                 
                 return (
                   <button
@@ -1183,8 +1185,8 @@ export default function MenuScreen() {
                       setAppliedSearch('');
                       setSearchTerm('');
                     }}
-                    className={`relative h-20 sm:h-28 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-all duration-base transform hover:scale-105 touch-manipulation ${
-                      selectedCategory?._id === category._id || selectedCategory?.id === category.id ? 'ring-4 ring-primary-500' : ''
+                    className={`relative ${sizing.category.tile} rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-all duration-base transform hover:scale-105 touch-manipulation ${
+                      isSelectedCategory ? 'ring-4 ring-primary-500' : ''
                     }`}
                   >
                     {useCategoryImage ? (
@@ -1210,9 +1212,9 @@ export default function MenuScreen() {
                     {/* Content */}
                     <div className="relative h-full flex flex-col items-center justify-center text-white text-center p-2 sm:p-3">
                       {!useCategoryImage && (
-                        <FontAwesomeIcon icon={icon} className="w-6 h-6 sm:w-8 sm:h-8 mb-1.5 sm:mb-2" />
+                        <FontAwesomeIcon icon={icon} className={`${sizing.category.icon} mb-1.5 sm:mb-2`} />
                       )}
-                      <div className="text-sm sm:text-base font-bold leading-tight line-clamp-2">{category.name}</div>
+                      <div className={`${sizing.category.text} font-bold leading-tight line-clamp-2 break-words max-w-full`}>{category.name}</div>
                     </div>
                   </button>
                 );
@@ -1361,7 +1363,7 @@ export default function MenuScreen() {
               // Columns follow the card size in rem, so the content scale changes how many fit
               // instead of stretching the cards out of shape
               return filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 auto-rows-max">
+              <div className={`grid ${sizing.card.grid} ${sizing.gap.products} auto-rows-max`}>
                 {filteredProducts.map(product => {
                   const productKey = product._id || product.id;
                   const productImage = getProductImageUrl(product);
@@ -1375,13 +1377,14 @@ export default function MenuScreen() {
                     className="relative bg-white rounded border border-gray-200 hover:border-cyan-400 hover:shadow-md transition-all shadow-sm touch-manipulation overflow-hidden active:scale-[0.98] w-full flex flex-col text-left"
                   >
                     {/* Name first, across the whole card, so long names are never hidden behind the image */}
-                    <div className={`px-1.5 pt-1.5 font-bold text-gray-800 leading-tight line-clamp-2 min-h-[2.4em] break-words ${PRODUCT_NAME_SIZES[productCardTextSize] || PRODUCT_NAME_SIZES.standard}`}>
+                    <div className={`px-1.5 pt-1.5 font-bold text-gray-800 leading-tight line-clamp-2 min-h-[2.4em] break-words ${sizing.name}`}>
                       {product.name}
                     </div>
 
                     <div className="flex items-center gap-1.5 px-1.5 py-1">
-                      {/* Product Image — sized in rem so it follows the content scale */}
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 relative">
+                      {/* Product Image — sized in rem so it follows the content scale; Settings → Products can hide photos */}
+                      {sizing.showImages && (
+                      <div className={`${sizing.card.image} rounded bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 relative`}>
                         {!isOnline && (
                           <div className="absolute inset-0 flex items-center justify-center bg-gray-100 z-20">
                             <div className="text-xl">📦</div>
@@ -1411,6 +1414,7 @@ export default function MenuScreen() {
                           <div className="text-xl">📦</div>
                         )}
                       </div>
+                      )}
 
                       {/* Stock Badge */}
                       {product.quantity !== undefined && (() => {
@@ -1429,7 +1433,7 @@ export default function MenuScreen() {
 
                     {/* Bottom Row: Price Full Width */}
                     <div className="mt-auto bg-gradient-to-r from-cyan-500 to-cyan-600 px-2 py-1">
-                      <div className="text-sm sm:text-base font-black text-white text-center break-words">
+                      <div className={`${sizing.card.price} font-black text-white text-center break-words`}>
                         {formatProductPrice(product.salePriceIncTax)}
                       </div>
                     </div>

@@ -10,7 +10,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faPrint } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { useStaff } from '@/src/context/StaffContext';
 import { hasPosPermission } from '@/src/lib/posPermissions';
 import PrinterSettingsPanel from '@/src/components/printer/PrinterSettingsPanel';
@@ -29,30 +29,27 @@ export default function PrinterSettings() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-4">
-      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-sm py-2 -mx-6 px-6 flex items-center gap-3">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition"
-        >
-          <FontAwesomeIcon icon={faArrowLeft} className="w-4 h-4" />
-          <span>Back</span>
-        </button>
+    <div className="min-h-full bg-neutral-50">
+      <div className="sticky top-0 z-30 bg-white border-b border-neutral-200">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-2 px-4 h-11 bg-neutral-100 text-neutral-700 rounded-lg hover:bg-neutral-200 font-semibold"
+          >
+            <FontAwesomeIcon icon={faArrowLeft} className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 leading-tight">Printer Settings</h1>
+            <p className="text-sm text-neutral-500 hidden md:block">
+              How this till prints. The receipt design (logo, company details, font, QR code and messages) is set in the
+              management app under Setup → Receipt Settings.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-lg">
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-lg">
-          {/* text-white on the heading itself: the global h1 colour would otherwise win */}
-          <h1 className="text-3xl font-bold flex items-center gap-3 text-white">
-            <FontAwesomeIcon icon={faPrint} className="w-7 h-7 text-white" />
-            Printer Settings
-          </h1>
-          <p className="text-blue-100 mt-2">
-            How this till prints receipts. The receipt design (logo, company details, font, QR code and messages)
-            is set in the management app under Setup → Receipt Settings.
-          </p>
-        </div>
-
+      <div className="max-w-4xl mx-auto">
         <PrinterSettingsPanel staff={staff} location={location} />
       </div>
     </div>

@@ -236,8 +236,8 @@ export default function POSSystem() {
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-gray-500">
                 <div className="text-6xl mb-4">⬇️</div>
-                <p className="text-center font-semibold">Add a Dish or Drink</p>
-                <p className="text-center text-sm">Tap a product to add to the bill</p>
+                <p className="text-center font-semibold">Scan or tap a product</p>
+                <p className="text-center text-sm">Items appear here as you add them</p>
               </div>
             ) : (
               cart.map((item) => (
@@ -673,9 +673,9 @@ function POSSystemComponent() {
             {cart.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-500">
                 <p className="text-center">
-                  Add a Dish or Drink
+                  Scan or tap a product
                   <br />
-                  Tap a product to add to the bill
+                  Items appear here as you add them
                 </p>
               </div>
             ) : (

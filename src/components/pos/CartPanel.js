@@ -57,6 +57,7 @@ import {
   getReceiptSettings,
 } from "../../lib/receiptPrinting";
 import { getUiSettings } from "../../lib/uiSettings";
+import { CART_ROW_SIZES } from "../../lib/posSizing";
 import AdjustFloatModal from "./AdjustFloatModal";
 import NumKeypad from "../common/NumKeypad";
 import { showToast } from "../common/Toast";
@@ -89,6 +90,9 @@ export default function CartPanel() {
   const [showAdjustFloatModal, setShowAdjustFloatModal] = useState(false);
   const [receiptSettings, setReceiptSettings] = useState(null);
   const [cartBtnSettings, setCartBtnSettings] = useState(getUiSettings().cartPanelButtons || {});
+  // Settings → Cart → Row size (lib/posSizing.js)
+  const [cartRowSize, setCartRowSize] = useState(getUiSettings().layout?.cartRowSize || "standard");
+  const rowSize = CART_ROW_SIZES[cartRowSize] || CART_ROW_SIZES.standard;
   const [totalsCollapsed, setTotalsCollapsed] = useState(false);
   const [qtyEditorItemId, setQtyEditorItemId] = useState(null);
   const [qtyDraft, setQtyDraft] = useState("");
@@ -309,6 +313,7 @@ export default function CartPanel() {
     const handleSettingsUpdate = (event) => {
       const s = event?.detail || getUiSettings();
       setCartBtnSettings(s.cartPanelButtons || {});
+      setCartRowSize(s.layout?.cartRowSize || "standard");
     };
     window.addEventListener("uiSettings:updated", handleSettingsUpdate);
     return () => window.removeEventListener("uiSettings:updated", handleSettingsUpdate);
@@ -873,12 +878,12 @@ export default function CartPanel() {
       {isEmpty ? (
         // Empty Cart State
         <div className="flex-1 flex flex-col items-center justify-center text-neutral-400 p-3 text-center">
-          <div className="text-3xl sm:text-5xl mb-2 opacity-40">🍽️</div>
+          <div className="text-3xl sm:text-5xl mb-2 opacity-40">🛒</div>
           <div className="text-sm sm:text-base font-bold mb-1 text-neutral-600">
-            Add a Dish or Drink
+            Scan or tap a product
           </div>
           <div className="text-[11px] sm:text-xs text-neutral-500">
-            Tap a product to add to the bill
+            Items appear here as you add them
           </div>
           <div className="mt-6 w-24 h-0.5 bg-neutral-300 rounded-full"></div>
         </div>
@@ -950,10 +955,10 @@ export default function CartPanel() {
                   {selectedItemId !== item.id ? (
                     <div
                       onClick={() => setSelectedItemId(item.id)}
-                      className="grid grid-cols-12 gap-1 px-2 py-2 items-center hover:bg-primary-50 cursor-pointer transition-colors duration-base"
+                      className={`grid grid-cols-12 gap-1 px-2 ${rowSize.row} items-center hover:bg-primary-50 cursor-pointer transition-colors duration-base`}
                     >
                       <div className="col-span-5">
-                        <div className="text-xs sm:text-sm font-medium text-neutral-700 line-clamp-1">
+                        <div className={`${rowSize.name} font-medium text-neutral-700 line-clamp-1`}>
                           {item.name}
                         </div>
                         {(item.discount > 0 || hasPromoAdjustment) && (
@@ -986,7 +991,7 @@ export default function CartPanel() {
                           </div>
                         )}
                       </div>
-                      <div className="col-span-2 text-center text-xs sm:text-sm font-semibold text-neutral-900">
+                      <div className={`col-span-2 text-center ${rowSize.number} font-semibold text-neutral-900`}>
                         {item.quantity}
                       </div>
                       <div className="col-span-2 text-right">
@@ -1002,13 +1007,13 @@ export default function CartPanel() {
                             </div>
                           </div>
                         ) : (
-                            <div className="text-sm sm:text-base text-neutral-600">
+                            <div className={`${rowSize.price} text-neutral-600`}>
                               ₦{formatCartAmount(item.price)}
                             </div>
                           )}
                       </div>
                       <div
-                      className={`col-span-3 text-right text-sm sm:text-base font-semibold ${hasPromoAdjustment ? (activeCart.appliedPromotion.valueType === "INCREMENT" ? "text-blue-700" : "text-green-700") : "text-neutral-900"}`}
+                      className={`col-span-3 text-right ${rowSize.price} font-semibold ${hasPromoAdjustment ? (activeCart.appliedPromotion.valueType === "INCREMENT" ? "text-blue-700" : "text-green-700") : "text-neutral-900"}`}
                     >
                         ₦{formatCartAmount(itemTotal)}
                       </div>
